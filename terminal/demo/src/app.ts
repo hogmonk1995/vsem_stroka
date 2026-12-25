@@ -4,21 +4,21 @@ import {
   createTuiApp,
   createTuiRenderer,
   type TuiApp,
-} from '@vsemstroka/core'
+} from '@hmnk/core'
 import {
   isPromptCancelled,
   promptConfirm,
   promptInput,
   promptMultiSelect,
   promptSelect,
-} from '@vsemstroka/components'
+} from '@hmnk/components'
 import {
   CompletionRegistry,
   History,
   ReadlineSession,
   createCommandSource,
   createHotwordSource,
-} from '@vsemstroka/readline'
+} from '@hmnk/readline'
 import { h, type VNode } from '@vue/runtime-core'
 import { homedir } from 'node:os'
 import { join } from 'node:path'

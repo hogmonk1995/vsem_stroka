@@ -4,7 +4,7 @@ import {
   type EventBus,
   type KeypressEvent,
   type ScreenCoordinator,
-} from '@vsemstroka/core'
+} from '@hmnk/core'
 import { h, inject, nextTick, type InjectionKey } from '@vue/runtime-core'
 
 export interface PromptContext {

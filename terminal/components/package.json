@@ -1,5 +1,5 @@
 {
-  "name": "@vsemstroka/components",
+  "name": "@hmnk/components",
   "version": "0.1.0",
   "description": "Vue 3 terminal prompt components: Select, MultiSelect, Confirm, Input",
   "type": "module",
@@ -24,14 +24,14 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@vsemstroka/core": "workspace:*",
-    "@vsemstroka/readline": "workspace:*",
+    "@hmnk/core": "workspace:*",
+    "@hmnk/readline": "workspace:*",
     "@vue/runtime-core": "^3.5.48"
   },
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/vsemstroka/vsemstroka.git",
+    "url": "git+https://github.com/hogmonk1995/vsem_stroka.git",
     "directory": "terminal/components"
   },
   "sideEffects": false

@@ -1,11 +1,11 @@
-import { Box, Text, type KeypressEvent } from '@vsemstroka/core'
+import { Box, Text, type KeypressEvent } from '@hmnk/core'
 import {
   applyAction,
   createEditorState,
   editorText,
   keyToAction,
   type EditorState,
-} from '@vsemstroka/readline'
+} from '@hmnk/readline'
 import { type VNode, defineComponent, h, onUnmounted, ref } from '@vue/runtime-core'
 import { cancelFromKey, type PromptHandle, type PromptKeyResult } from './context.js'
 

@@ -1,4 +1,4 @@
-import { cellsEqual, stringWidth, type Cell, type Style } from '@vsemstroka/core'
+import { cellsEqual, stringWidth, type Cell, type Style } from '@hmnk/core'
 import { splitChars, textBeforeCursor, type EditorState } from '../editor/editor.js'
 
 export interface ReadlineTheme {

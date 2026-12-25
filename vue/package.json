@@ -36,9 +36,9 @@
     "build": "cross-env NODE_OPTIONS=--max-old-space-size=8192 tsdown src/index.ts --format esm --dts --clean"
   },
   "dependencies": {
-    "@vsemstroka/components": "workspace:*",
-    "@vsemstroka/core": "workspace:*",
-    "@vsemstroka/readline": "workspace:*"
+    "@hmnk/components": "workspace:*",
+    "@hmnk/core": "workspace:*",
+    "@hmnk/readline": "workspace:*"
   },
   "peerDependencies": {
     "vue": "^3.5.0"
@@ -51,7 +51,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/vsemstroka/vsemstroka.git",
+    "url": "git+https://github.com/hogmonk1995/vsem_stroka.git",
     "directory": "vue"
   },
   "sideEffects": false

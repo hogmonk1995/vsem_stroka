@@ -4,7 +4,7 @@ import {
   type LineOwnership,
   type ScreenCoordinator,
   type Style,
-} from '@vsemstroka/core'
+} from '@hmnk/core'
 import { CompletionRegistry, TabCompleter, type Completion } from '../completion/Completion.js'
 import { applyAction, createEditorState, editorText, type EditorAction, type EditorState } from '../editor/editor.js'
 import { History } from '../history/History.js'

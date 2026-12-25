@@ -1,5 +1,5 @@
 {
-  "name": "@vsemstroka/demo",
+  "name": "@hmnk/demo",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -8,9 +8,9 @@
     "build": "tsdown src/main.ts --format esm --out-dir dist --clean"
   },
   "dependencies": {
-    "@vsemstroka/components": "workspace:*",
-    "@vsemstroka/core": "workspace:*",
-    "@vsemstroka/readline": "workspace:*",
+    "@hmnk/components": "workspace:*",
+    "@hmnk/core": "workspace:*",
+    "@hmnk/readline": "workspace:*",
     "@vue/runtime-core": "^3.5.48"
   },
   "devDependencies": {

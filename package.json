@@ -8,13 +8,13 @@
   },
   "scripts": {
     "build": "node --max-old-space-size=8192 ../../node_modules/tsdown/dist/run.mjs src/index.ts --format esm --dts --clean",
-    "build:demo": "pnpm --filter @vsemstroka/demo build",
+    "build:demo": "pnpm --filter @hmnk/demo build",
     "build:vue": "pnpm --filter vsemstroka-vue build",
     "build:all": "pnpm build && pnpm build:demo && pnpm build:vue",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "pnpm -r typecheck",
-    "demo": "pnpm --filter @vsemstroka/demo start",
+    "demo": "pnpm --filter @hmnk/demo start",
     "preview:vue": "vite . --host 127.0.0.1 --port 5178"
   },
   "devDependencies": {

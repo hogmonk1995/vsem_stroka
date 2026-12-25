@@ -1,4 +1,4 @@
-import { EventBus, ScreenCoordinator, parseKeypress, type KeypressEvent } from '@vsemstroka/core'
+import { EventBus, ScreenCoordinator, parseKeypress, type KeypressEvent } from '@hmnk/core'
 import { describe, expect, it } from 'vitest'
 import { CompletionRegistry, createCommandSource, createHotwordSource } from '../completion/Completion.js'
 import { editorText } from '../editor/editor.js'

@@ -61,7 +61,7 @@ export {
   type Cell,
   type BorderStyle,
   type BoxProps,
-} from '@vsemstroka/core'
+} from '@hmnk/core'
 
 export {
   applyAction,
@@ -81,7 +81,7 @@ export {
   type Completion,
   type CompletionSource,
   type GhostSuggestion,
-} from '@vsemstroka/readline'
+} from '@hmnk/readline'
 
 export {
   Confirm,
@@ -109,4 +109,4 @@ export {
   type CascaderOption,
   type RateProps,
   type SliderProps,
-} from '@vsemstroka/components'
+} from '@hmnk/components'

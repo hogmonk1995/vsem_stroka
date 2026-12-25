@@ -4,7 +4,7 @@ import {
   createTuiRenderer,
   type EventBus,
   type Style,
-} from '@vsemstroka/core'
+} from '@hmnk/core'
 import {
   isPromptCancelled,
   promptAutocomplete,
@@ -19,7 +19,7 @@ import {
   type AutocompleteSuggestion,
   type CascaderOption,
   type QuerySearchFn,
-} from '@vsemstroka/components'
+} from '@hmnk/components'
 import { h, type VNode } from 'vue'
 import type { DomScreen } from './domScreen.js'
 import { DEMO_MESSAGES, UI_MESSAGES } from './messages.js'

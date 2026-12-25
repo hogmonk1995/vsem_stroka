@@ -1,4 +1,4 @@
-import { EventBus, ScreenCoordinator, parseKeypress } from '@vsemstroka/core'
+import { EventBus, ScreenCoordinator, parseKeypress } from '@hmnk/core'
 import { describe, expect, it } from 'vitest'
 import { promptAutocomplete, promptCascader, promptConfirm, promptInput, promptMultiSelect, promptPassword, promptRate, promptSelect, promptSlider } from './api.js'
 import { PromptCancelled, isPromptCancelled, isPromptActive } from './context.js'

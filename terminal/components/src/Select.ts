@@ -1,4 +1,4 @@
-import { Box, Text, type KeypressEvent } from '@vsemstroka/core'
+import { Box, Text, type KeypressEvent } from '@hmnk/core'
 import { computed, defineComponent, h, ref } from '@vue/runtime-core'
 import { cancelFromKey, type PromptHandle, type PromptKeyResult } from './context.js'
 

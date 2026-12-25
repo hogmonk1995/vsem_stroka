@@ -20,6 +20,12 @@ createApp(App).use(VsemStrokaPlugin).mount('#app')
 </template>
 ```
 
+## 演示
+
+![vsemstroka-vue 演示](./demo.gif)
+
+在线 Demo：<https://hogmonk1995.github.io/vsem_stroka/>
+
 ## 为什么是 vsemstroka-vue
 
 一句话定位：**浏览器里的 async/await 命令行框架**——不是终端模拟器，也不是回调式的命令分发器。命令处理、prompt 交互流程、输出渲染、历史持久化全部在前端闭环，接上就能用。
@@ -52,7 +58,7 @@ createApp(App).use(VsemStrokaPlugin).mount('#app')
 | ANSI 注入防护（用户文本中和） | ✅ 内置且测试背书 | 不适用 | ❌ | ❌ | ❌ |
 | TypeScript 原生 / 严格类型 | ✅ | ✅ | ✅ | ❌ | ✅ |
 
-最后一点差异无法写进表格：本包的高危/中危/低危三轮加固（prompt 重入保护、环形缓冲、背压合帧、Tab 无障碍、ANSI 注入真漏洞修复）全部有对应回归测试，当前 72/72 通过。鲁棒性不是口号，是测试文件里的断言。
+最后一点差异无法写进表格：本包的高危/中危/低危三轮加固（prompt 重入保护、环形缓冲、背压合帧、Tab 无障碍、ANSI 注入真漏洞修复）全部有对应回归测试，当前 76/76 通过。鲁棒性不是口号，是测试文件里的断言。
 
 ## 特性
 
@@ -487,13 +493,13 @@ async function onCommand(args: string[], api: CommandApi) {
 │  VsemStrokaTerminal 组件 + CommandApi        │
 │  DomScreen（Cell[][] → DOM，rAF 合帧）        │
 ├─────────────────────────────────────────────┤
-│ @vsemstroka/components                       │
+│ @hmnk/components                       │
 │  prompt 组件（Select/Rate/Slider…）           │
 ├─────────────────────────────────────────────┤
-│ @vsemstroka/readline                         │
+│ @hmnk/readline                         │
 │  ReadlineSession（行编辑/补全/历史）           │
 ├─────────────────────────────────────────────┤
-│ @vsemstroka/core                             │
+│ @hmnk/core                             │
 │  EventBus / ScreenCoordinator / CellBuffer   │
 └─────────────────────────────────────────────┘
 ```
@@ -629,9 +635,9 @@ pnpm --filter vsemstroka-vue build   # tsdown 打包 dist/（ESM + d.ts）
 
 ## 相关包
 
-- [`@vsemstroka/core`](https://www.npmjs.com/package/@vsemstroka/core) — 终端渲染运行时（双缓冲、布局、ANSI、Vue custom renderer）
-- [`@vsemstroka/readline`](https://www.npmjs.com/package/@vsemstroka/readline) — 命令式行编辑器（历史、补全、ghost）
-- [`@vsemstroka/components`](https://www.npmjs.com/package/@vsemstroka/components) — 终端 prompt 组件（Vue 组件形态）
+- [`@hmnk/core`](https://www.npmjs.com/package/@hmnk/core) — 终端渲染运行时（双缓冲、布局、ANSI、Vue custom renderer）
+- [`@hmnk/readline`](https://www.npmjs.com/package/@hmnk/readline) — 命令式行编辑器（历史、补全、ghost）
+- [`@hmnk/components`](https://www.npmjs.com/package/@hmnk/components) — 终端 prompt 组件（Vue 组件形态）
 
 ## License
 

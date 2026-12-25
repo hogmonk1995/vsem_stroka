@@ -32,10 +32,10 @@ importers:
 
   terminal/components:
     dependencies:
-      '@vsemstroka/core':
+      '@hmnk/core':
         specifier: workspace:*
         version: link:../core
-      '@vsemstroka/readline':
+      '@hmnk/readline':
         specifier: workspace:*
         version: link:../readline
       '@vue/runtime-core':
@@ -50,13 +50,13 @@ importers:
 
   terminal/demo:
     dependencies:
-      '@vsemstroka/components':
+      '@hmnk/components':
         specifier: workspace:*
         version: link:../components
-      '@vsemstroka/core':
+      '@hmnk/core':
         specifier: workspace:*
         version: link:../core
-      '@vsemstroka/readline':
+      '@hmnk/readline':
         specifier: workspace:*
         version: link:../readline
       '@vue/runtime-core':
@@ -69,19 +69,19 @@ importers:
 
   terminal/readline:
     dependencies:
-      '@vsemstroka/core':
+      '@hmnk/core':
         specifier: workspace:*
         version: link:../core
 
   vue:
     dependencies:
-      '@vsemstroka/components':
+      '@hmnk/components':
         specifier: workspace:*
         version: link:../terminal/components
-      '@vsemstroka/core':
+      '@hmnk/core':
         specifier: workspace:*
         version: link:../terminal/core
-      '@vsemstroka/readline':
+      '@hmnk/readline':
         specifier: workspace:*
         version: link:../terminal/readline
     devDependencies:

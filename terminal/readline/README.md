@@ -1,14 +1,14 @@
-# @vsemstroka/readline
+# @hmnk/readline
 
 命令式行编辑器：纯函数编辑核心 + 历史（JSONL 落盘、去重、上限）+ 补全源注册/Tab 循环/双 Tab 展开 + fish 式 ghost 建议。
 
 ```bash
-npm install @vsemstroka/readline
+npm install @hmnk/readline
 ```
 
 ```ts
-import { EventBus, ScreenCoordinator } from '@vsemstroka/core'
-import { ReadlineSession, CompletionRegistry, createCommandSource, createHotwordSource, History } from '@vsemstroka/readline'
+import { EventBus, ScreenCoordinator } from '@hmnk/core'
+import { ReadlineSession, CompletionRegistry, createCommandSource, createHotwordSource, History } from '@hmnk/readline'
 
 const bus = new EventBus()
 const coordinator = new ScreenCoordinator({ columns: 80, rows: 24 })

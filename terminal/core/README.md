@@ -1,13 +1,13 @@
-# @vsemstroka/core
+# @hmnk/core
 
 VsemStroka 终端渲染运行时：双缓冲单元格 diff、ANSI 输出、统一键盘事件、最小布局引擎、Vue 3 custom renderer 与屏幕分区协调器。
 
 ```bash
-npm install @vsemstroka/core
+npm install @hmnk/core
 ```
 
 ```ts
-import { createTuiApp, Box, Text } from '@vsemstroka/core'
+import { createTuiApp, Box, Text } from '@hmnk/core'
 import { h } from '@vue/runtime-core'
 
 const app = createTuiApp({
@@ -24,6 +24,6 @@ owner?.setLines(/* Cell[][] */)
 测试渲染器（无需真实终端）：
 
 ```ts
-import { renderToString } from '@vsemstroka/core'
+import { renderToString } from '@hmnk/core'
 renderToString(View, { columns: 40 })
 ```

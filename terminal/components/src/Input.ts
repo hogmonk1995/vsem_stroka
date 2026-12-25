@@ -1,4 +1,4 @@
-import { Box, Text, type KeypressEvent } from '@vsemstroka/core'
+import { Box, Text, type KeypressEvent } from '@hmnk/core'
 import {
   applyAction,
   createEditorState,
@@ -8,7 +8,7 @@ import {
   TabCompleter,
   type CompletionRegistry,
   type EditorState,
-} from '@vsemstroka/readline'
+} from '@hmnk/readline'
 import { defineComponent, h, onUnmounted, ref } from '@vue/runtime-core'
 import { cancelFromKey, usePromptContext, type PromptHandle, type PromptKeyResult } from './context.js'
 

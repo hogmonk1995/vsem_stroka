@@ -8,7 +8,7 @@ import {
   type LineOwnership,
   type ScreenCoordinator,
   type Style,
-} from '@vsemstroka/core'
+} from '@hmnk/core'
 
 export interface DomScreenOptions {
   container: HTMLElement

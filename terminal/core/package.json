@@ -1,5 +1,5 @@
 {
-  "name": "@vsemstroka/core",
+  "name": "@hmnk/core",
   "version": "0.1.0",
   "description": "Vue 3 terminal rendering runtime: double buffering, layout, input events and screen coordination",
   "type": "module",
@@ -29,7 +29,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/vsemstroka/vsemstroka.git",
+    "url": "git+https://github.com/hogmonk1995/vsem_stroka.git",
     "directory": "terminal/core"
   },
   "sideEffects": false
