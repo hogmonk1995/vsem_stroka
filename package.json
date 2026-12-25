@@ -17,7 +17,8 @@
   },
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "publishConfig": {
     "access": "public"
@@ -33,26 +34,32 @@
   ],
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "build": "cross-env NODE_OPTIONS=--max-old-space-size=8192 tsdown src/index.ts --format esm --dts --clean"
+    "test": "vitest run",
+    "build": "cross-env NODE_OPTIONS=--max-old-space-size=8192 tsdown src/index.ts --format esm --dts --clean",
+    "preview": "vite preview --port 5178"
   },
   "dependencies": {
-    "@vsemstroka/components": "workspace:*",
-    "@vsemstroka/core": "workspace:*",
-    "@vsemstroka/readline": "workspace:*"
+    "@vsemstroka/components": "^0.1.0",
+    "@vsemstroka/core": "^0.1.0",
+    "@vsemstroka/readline": "^0.1.0"
   },
   "peerDependencies": {
     "vue": "^3.5.0"
   },
   "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@vitejs/plugin-vue": "^6.1.2",
     "cross-env": "^10.1.0",
     "happy-dom": "^20.0.0",
+    "typescript": "5.9.3",
+    "vite": "^7.3.8",
+    "vitest": "3.2.7",
     "vue": "^3.5.48"
   },
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/vsemstroka/vsemstroka.git",
-    "directory": "vue"
+    "url": "git+https://github.com/hogmonk1995/vsem_stroka.git"
   },
   "sideEffects": false
 }

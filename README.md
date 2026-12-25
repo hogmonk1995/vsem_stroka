@@ -52,7 +52,7 @@ createApp(App).use(VsemStrokaPlugin).mount('#app')
 | ANSI 注入防护（用户文本中和） | ✅ 内置且测试背书 | 不适用 | ❌ | ❌ | ❌ |
 | TypeScript 原生 / 严格类型 | ✅ | ✅ | ✅ | ❌ | ✅ |
 
-最后一点差异无法写进表格：本包的高危/中危/低危三轮加固（prompt 重入保护、环形缓冲、背压合帧、Tab 无障碍、ANSI 注入真漏洞修复）全部有对应回归测试，当前 72/72 通过。鲁棒性不是口号，是测试文件里的断言。
+最后一点差异无法写进表格：本包的高危/中危/低危三轮加固（prompt 重入保护、环形缓冲、背压合帧、Tab 无障碍、ANSI 注入真漏洞修复）全部有对应回归测试，当前 74/74 通过。鲁棒性不是口号，是测试文件里的断言。
 
 ## 特性
 
@@ -624,7 +624,7 @@ ensureStyles(document, defaultCss().replace('#0f1419', '#1a1b26'))
 ## 构建
 
 ```bash
-pnpm --filter vsemstroka-vue build   # tsdown 打包 dist/（ESM + d.ts）
+pnpm build   # tsdown 打包 dist/（ESM + d.ts）
 ```
 
 ## 相关包
@@ -635,4 +635,4 @@ pnpm --filter vsemstroka-vue build   # tsdown 打包 dist/（ESM + d.ts）
 
 ## License
 
-[MIT](../LICENSE)
+[MIT](./LICENSE)
