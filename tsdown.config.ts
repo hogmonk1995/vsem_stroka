@@ -8,7 +8,7 @@ export default defineConfig({
   clean: true,
   // Bundle the workspace runtime layers so browser builds apply the fs stubs
   // without modifying the terminal packages.
-  noExternal: [/@vsemstroka\//],
+  noExternal: [/@hmnk\//],
   external: [/^@vue\//, /^vue$/],
   alias: {
     'node:fs/promises': resolve(__dirname, 'src/nodeFsStub.ts'),

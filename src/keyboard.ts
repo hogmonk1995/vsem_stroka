@@ -1,4 +1,4 @@
-import type { KeypressEvent, KeyModifiers } from '@vsemstroka/core'
+import type { KeypressEvent, KeyModifiers } from '@hmnk/core'
 
 const NO_MODIFIERS: KeyModifiers = { ctrl: false, alt: false, shift: false, meta: false }
 

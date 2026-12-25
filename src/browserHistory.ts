@@ -1,4 +1,4 @@
-import { History } from '@vsemstroka/readline'
+import { History } from '@hmnk/readline'
 
 export interface BrowserHistoryOptions {
   storageKey?: string

@@ -2,16 +2,16 @@ import {
   EventBus,
   type KeypressEvent,
   type Style,
-} from '@vsemstroka/core'
+} from '@hmnk/core'
 import {
   CompletionRegistry,
   ReadlineSession,
   createCommandSource,
   createHotwordSource,
-} from '@vsemstroka/readline'
-import { isPromptCancelled, PromptCancelled } from '@vsemstroka/components'
-import { DEFAULT_RATE_COLORS, DEFAULT_RATE_TEXTS } from '@vsemstroka/components'
-import type { AutocompleteSuggestion, CascaderOption } from '@vsemstroka/components'
+} from '@hmnk/readline'
+import { isPromptCancelled, PromptCancelled } from '@hmnk/components'
+import { DEFAULT_RATE_COLORS, DEFAULT_RATE_TEXTS } from '@hmnk/components'
+import type { AutocompleteSuggestion, CascaderOption } from '@hmnk/components'
 import {
   defineComponent,
   getCurrentInstance,
@@ -41,7 +41,7 @@ import { keyboardEventToKeypress, textToKeypresses } from './keyboard.js'
 import { ensureStyles } from './style.js'
 import { UI_MESSAGES } from './messages.js'
 import { resolveWelcome, type WelcomeSource } from './welcome.js'
-import { keyToAction, tokenAtCursor, applyAction, createEditorState, editorText, type Completion, type CompletionSource, type EditorState } from '@vsemstroka/readline'
+import { keyToAction, tokenAtCursor, applyAction, createEditorState, editorText, type Completion, type CompletionSource, type EditorState } from '@hmnk/readline'
 
 /** Split an input line into whitespace-separated words (CJK-safe: input is already code-point text). */
 export function splitCommand(line: string): string[] {

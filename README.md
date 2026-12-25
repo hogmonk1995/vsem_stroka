@@ -493,13 +493,13 @@ async function onCommand(args: string[], api: CommandApi) {
 │  VsemStrokaTerminal 组件 + CommandApi        │
 │  DomScreen（Cell[][] → DOM，rAF 合帧）        │
 ├─────────────────────────────────────────────┤
-│ @vsemstroka/components                       │
+│ @hmnk/components                       │
 │  prompt 组件（Select/Rate/Slider…）           │
 ├─────────────────────────────────────────────┤
-│ @vsemstroka/readline                         │
+│ @hmnk/readline                         │
 │  ReadlineSession（行编辑/补全/历史）           │
 ├─────────────────────────────────────────────┤
-│ @vsemstroka/core                             │
+│ @hmnk/core                             │
 │  EventBus / ScreenCoordinator / CellBuffer   │
 └─────────────────────────────────────────────┘
 ```
@@ -635,9 +635,9 @@ pnpm build   # tsdown 打包 dist/（ESM + d.ts）
 
 ## 相关包
 
-- [`@vsemstroka/core`](https://www.npmjs.com/package/@vsemstroka/core) — 终端渲染运行时（双缓冲、布局、ANSI、Vue custom renderer）
-- [`@vsemstroka/readline`](https://www.npmjs.com/package/@vsemstroka/readline) — 命令式行编辑器（历史、补全、ghost）
-- [`@vsemstroka/components`](https://www.npmjs.com/package/@vsemstroka/components) — 终端 prompt 组件（Vue 组件形态）
+- [`@hmnk/core`](https://www.npmjs.com/package/@hmnk/core) — 终端渲染运行时（双缓冲、布局、ANSI、Vue custom renderer）
+- [`@hmnk/readline`](https://www.npmjs.com/package/@hmnk/readline) — 命令式行编辑器（历史、补全、ghost）
+- [`@hmnk/components`](https://www.npmjs.com/package/@hmnk/components) — 终端 prompt 组件（Vue 组件形态）
 
 ## License
 

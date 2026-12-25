@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { EventBus, parseKeypress } from '@vsemstroka/core'
+import { EventBus, parseKeypress } from '@hmnk/core'
 import { createApp, h, nextTick, ref } from 'vue'
 import { describe, expect, it } from 'vitest'
 import { BrowserHistory } from './browserHistory.js'
