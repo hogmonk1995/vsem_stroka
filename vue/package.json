@@ -1,0 +1,58 @@
+{
+  "name": "vsemstroka-vue",
+  "version": "0.1.0",
+  "description": "Vue 3 browser plugin rendering a VsemStroka command-line UI (TUI layout, readline, prompts) in the DOM",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "vue",
+    "vue3",
+    "terminal",
+    "tui",
+    "command-line",
+    "readline",
+    "prompt"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build": "cross-env NODE_OPTIONS=--max-old-space-size=8192 tsdown src/index.ts --format esm --dts --clean"
+  },
+  "dependencies": {
+    "@vsemstroka/components": "workspace:*",
+    "@vsemstroka/core": "workspace:*",
+    "@vsemstroka/readline": "workspace:*"
+  },
+  "peerDependencies": {
+    "vue": "^3.5.0"
+  },
+  "devDependencies": {
+    "cross-env": "^10.1.0",
+    "happy-dom": "^20.0.0",
+    "vue": "^3.5.48"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vsemstroka/vsemstroka.git",
+    "directory": "vue"
+  },
+  "sideEffects": false
+}

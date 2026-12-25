@@ -1,0 +1,29 @@
+{
+  "name": "vsemstroka-workspace",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.9.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node --max-old-space-size=8192 ../../node_modules/tsdown/dist/run.mjs src/index.ts --format esm --dts --clean",
+    "build:demo": "pnpm --filter @vsemstroka/demo build",
+    "build:vue": "pnpm --filter vsemstroka-vue build",
+    "build:all": "pnpm build && pnpm build:demo && pnpm build:vue",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "pnpm -r typecheck",
+    "demo": "pnpm --filter @vsemstroka/demo start",
+    "preview:vue": "vite . --host 127.0.0.1 --port 5178"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "@vue/runtime-core": "3.5.48",
+    "tsdown": "0.15.12",
+    "typescript": "5.9.3",
+    "vite": "^7.3.8",
+    "vitest": "3.2.7"
+  }
+}

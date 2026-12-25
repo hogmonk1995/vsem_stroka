@@ -1,0 +1,19 @@
+{
+  "name": "@vsemstroka/demo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "build": "tsdown src/main.ts --format esm --out-dir dist --clean"
+  },
+  "dependencies": {
+    "@vsemstroka/components": "workspace:*",
+    "@vsemstroka/core": "workspace:*",
+    "@vsemstroka/readline": "workspace:*",
+    "@vue/runtime-core": "^3.5.48"
+  },
+  "devDependencies": {
+    "tsx": "^4.20.6"
+  }
+}

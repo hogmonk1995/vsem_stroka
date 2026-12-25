@@ -1,0 +1,36 @@
+{
+  "name": "@vsemstroka/readline",
+  "version": "0.1.0",
+  "description": "Imperative terminal line editor with history, completion and ghost suggestions",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsdown src/index.ts --format esm --dts --clean",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@vsemstroka/core": "workspace:*"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vsemstroka/vsemstroka.git",
+    "directory": "terminal/readline"
+  },
+  "sideEffects": false
+}
