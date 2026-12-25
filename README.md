@@ -2,6 +2,8 @@
 
 Vue 3 浏览器端命令行 UI 插件——在你的网页里嵌入一个功能完整的终端：行编辑、Tab 补全、ghost 提词、命令历史、以及 Element-Plus 风格的 prompt 组件（select / confirm / input / password / cascader / rate / slider）。支持中文 IME 输入，内置 websocket 友好的双工事件通道。
 
+[在线 Demo](https://hogmonk1995.github.io/vsem_stroka/) · [GitHub](https://github.com/hogmonk1995/vsem_stroka)
+
 ```bash
 npm install vsemstroka-vue
 ```
