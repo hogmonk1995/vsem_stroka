@@ -36,6 +36,7 @@ import {
   type TodoItem,
 } from './commands.js'
 import { DomScreen } from './domScreen.js'
+import { computeFit } from './fit.js'
 import { keyboardEventToKeypress, textToKeypresses } from './keyboard.js'
 import { ensureStyles } from './style.js'
 import { UI_MESSAGES } from './messages.js'
@@ -135,6 +136,7 @@ export const VsemStrokaTerminal = defineComponent({
   emits: ['command', 'completion', 'exit', 'ready'],
   setup(props, { emit, expose }) {
     const screenHost = ref<HTMLElement | null>(null)
+    const terminalRoot = ref<HTMLElement | null>(null)
     const inputEl = ref<HTMLTextAreaElement | null>(null)
     // Bottom (chat) mode state.
     const bottomText = ref('')
@@ -1167,26 +1169,58 @@ export const VsemStrokaTerminal = defineComponent({
 
     const fitToContainer = (): void => {
       const host = screenHost.value
-      if (!screen || !host || !alive) return
+      const rootEl = terminalRoot.value
+      if (!screen || !host || !rootEl || !alive) return
+      // Row height: measure an actually rendered .vs-row first — that is the
+      // exact height the screen occupies. A probe must inherit the terminal's
+      // line-height too (default `normal` under-measures vs the 1.45em rows,
+      // which used to make computed rows larger every tick → runaway growth).
+      let lineHeight = 0
+      const existingRow = host.querySelector('.vs-row') as HTMLElement | null
+      if (existingRow) lineHeight = existingRow.getBoundingClientRect().height
       const probe = document.createElement('span')
       probe.style.cssText =
         'position:absolute;visibility:hidden;white-space:pre;font:inherit;'
       probe.textContent = '0'.repeat(10)
       host.appendChild(probe)
-      const cellWidth = probe.getBoundingClientRect().width / 10 || 8
-      const probeLine = document.createElement('div')
-      probeLine.style.cssText = 'position:absolute;visibility:hidden;font:inherit;line-height:normal;'
-      probeLine.textContent = 'X'
-      host.appendChild(probeLine)
-      const lineHeight = probeLine.getBoundingClientRect().height || 16
+      const cellWidth = probe.getBoundingClientRect().width / 10
+      if (!lineHeight) {
+        const probeLine = document.createElement('div')
+        probeLine.style.cssText =
+          'position:absolute;visibility:hidden;font:inherit;line-height:inherit;'
+        probeLine.textContent = 'X'
+        host.appendChild(probeLine)
+        lineHeight = probeLine.getBoundingClientRect().height
+        probeLine.remove()
+      }
       probe.remove()
-      probeLine.remove()
-      const rect = host.getBoundingClientRect()
+      const hostRect = host.getBoundingClientRect()
       // Zero-sized container (hidden / not laid out / test environment) carries
       // no usable measurement — keep the explicit columns/rows props.
-      if (rect.width <= 0 || rect.height <= 0) return
-      const columns = Math.max(20, Math.floor(rect.width / cellWidth))
-      const rows = Math.max(4, Math.floor(rect.height / lineHeight))
+      if (hostRect.width <= 0) return
+      // Available height comes from the terminal root's content box, not from
+      // the screen host: the host is sized by the rendered rows themselves, so
+      // measuring it would feed our own resize back into the next calculation.
+      const rootStyle = getComputedStyle(rootEl)
+      const padY =
+        (parseFloat(rootStyle.paddingTop) || 0) +
+        (parseFloat(rootStyle.paddingBottom) || 0)
+      let chrome = padY
+      const bottomBar = rootEl.querySelector('.vs-bottom-bar') as HTMLElement | null
+      if (bottomBar) {
+        const barStyle = getComputedStyle(bottomBar)
+        chrome +=
+          bottomBar.getBoundingClientRect().height +
+          (parseFloat(barStyle.marginTop) || 0)
+      }
+      const available = rootEl.clientHeight - chrome
+      if (available <= 0) return
+      const { columns, rows } = computeFit({
+        width: hostRect.width,
+        height: available,
+        cellWidth,
+        lineHeight,
+      })
       if (columns !== screen.columns || rows !== screen.rows) {
         screen.resize(columns, rows)
       }
@@ -1534,6 +1568,7 @@ export const VsemStrokaTerminal = defineComponent({
         }
         const showSliderPanel = Boolean(sliderCfg)
         return h('div', {
+          ref: terminalRoot,
           class: 'vsemstroka-terminal vs-bottom',
           style: { background: props.background, color: props.color },
           tabindex: -1,
@@ -1563,6 +1598,7 @@ export const VsemStrokaTerminal = defineComponent({
         ])
       }
       return h('div', {
+        ref: terminalRoot,
         class: 'vsemstroka-terminal',
         style: { background: props.background, color: props.color },
         tabindex: -1,

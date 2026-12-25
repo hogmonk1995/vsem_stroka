@@ -4,6 +4,7 @@ import { createApp, h, nextTick, ref } from 'vue'
 import { describe, expect, it } from 'vitest'
 import { BrowserHistory } from './browserHistory.js'
 import { DomScreen, colorToCss, styleToCss } from './domScreen.js'
+import { computeFit } from './fit.js'
 import { keyboardEventToKeypress, textToKeypresses } from './keyboard.js'
 import { VsemStrokaPlugin, VsemStrokaTerminal } from './index.js'
 
@@ -695,5 +696,107 @@ describe('VsemStrokaTerminal (Vue plugin)', () => {
     ensureStyles(document, base)
     ensureStyles(document, base)
     expect(document.querySelectorAll('#vsemstroka-vue-styles')).toHaveLength(1)
+  })
+
+  it('computeFit reaches a stable fixed point when height === rows * lineHeight', () => {
+    const lineHeight = 20.3
+    let rows = 24
+    // Auto-height container: available height equals the rendered rows.
+    for (let i = 0; i < 10; i++) {
+      const fit = computeFit({ width: 800, height: rows * lineHeight, cellWidth: 8, lineHeight })
+      expect(fit.columns).toBe(100)
+      rows = fit.rows
+    }
+    expect(rows).toBe(24)
+    // Bounded container: fits rows to the available height.
+    expect(computeFit({ width: 800, height: 500, cellWidth: 8, lineHeight }).rows).toBe(24)
+    expect(computeFit({ width: 800, height: 1000, cellWidth: 8, lineHeight }).rows).toBe(49)
+    // Floating-point noise (23.9999…) must not drop a row.
+    expect(computeFit({ width: 80, height: 24 * lineHeight, cellWidth: 8, lineHeight }).rows).toBe(24)
+  })
+
+  it('autoFit does not grow infinitely when the root height follows the rendered rows', async () => {
+    localStorage.clear()
+    const LINE = 20.3
+    const originalRO = (globalThis as unknown as { ResizeObserver?: unknown }).ResizeObserver
+    const originalRect = Element.prototype.getBoundingClientRect
+    let observerCb: (() => void) | null = null
+    class FakeResizeObserver {
+      constructor(cb: () => void) { observerCb = cb }
+      observe(): void {}
+      disconnect(): void {}
+    }
+    ;(globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = FakeResizeObserver
+
+    const comp: { current: any } = { current: null }
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const app = createApp({
+      render: () => h(VsemStrokaTerminal, {
+        ref: (vm: unknown) => { comp.current = vm },
+        welcome: false,
+        autoFit: true,
+      }),
+    })
+    app.mount(host)
+    await nextTick()
+
+    const screenHostEl = comp.current!.screen.root.parentElement as HTMLElement
+    const rootEl = host.querySelector('.vsemstroka-terminal') as HTMLElement
+    const rect = (width: number, height: number): DOMRect =>
+      ({ width, height, top: 0, left: 0, right: width, bottom: height, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect
+    Element.prototype.getBoundingClientRect = function (this: Element) {
+      const el = this as HTMLElement
+      if (el === screenHostEl) return rect(800, 48)
+      if (el.classList.contains('vs-row')) return rect(800, LINE)
+      // cell-width probe: '0'.repeat(10) -> 8px per char
+      if (el.tagName === 'SPAN' && el.textContent === '0000000000') return rect(80, LINE)
+      // line-height probe (only used when no .vs-row exists)
+      if (el.tagName === 'DIV' && el.textContent === 'X') return rect(8, LINE)
+      return originalRect.call(this)
+    }
+    let fixedRootHeight: number | null = null
+    Object.defineProperty(rootEl, 'clientHeight', {
+      configurable: true,
+      get: () => {
+        if (fixedRootHeight !== null) return fixedRootHeight
+        const st = getComputedStyle(rootEl)
+        const padY = (parseFloat(st.paddingTop) || 0) + (parseFloat(st.paddingBottom) || 0)
+        // Root height follows its content, like an unconstrained page layout.
+        return padY + comp.current!.screen.rows * LINE
+      },
+    })
+
+    try {
+      // Initial fit: 800px width -> 100 cols, 24 rows stays 24 (stable).
+      await new Promise((resolve) => setTimeout(resolve, 10))
+      expect(comp.current!.screen.rows).toBe(24)
+      expect(comp.current!.screen.columns).toBe(100)
+
+      // Previously each observer tick multiplied rows by ~1.26 (probe measured
+      // 16px line-height vs 20.3px rendered rows) → runaway. Must stay 24.
+      for (let i = 0; i < 3; i++) {
+        expect(observerCb).toBeTypeOf('function')
+        observerCb!()
+        await new Promise((resolve) => setTimeout(resolve, 130))
+        expect(comp.current!.screen.rows).toBe(24)
+      }
+
+      // A genuinely larger container still resizes.
+      fixedRootHeight = 500
+      observerCb!()
+      await new Promise((resolve) => setTimeout(resolve, 130))
+      expect(comp.current!.screen.rows).toBe(computeFit({
+        width: 800,
+        height: 500 - (parseFloat(getComputedStyle(rootEl).paddingTop) || 0) - (parseFloat(getComputedStyle(rootEl).paddingBottom) || 0),
+        cellWidth: 8,
+        lineHeight: LINE,
+      }).rows)
+    } finally {
+      Element.prototype.getBoundingClientRect = originalRect
+      ;(globalThis as unknown as { ResizeObserver?: unknown }).ResizeObserver = originalRO
+      app.unmount()
+      host.remove()
+    }
   })
 })
