@@ -1,5 +1,9 @@
 # @hmnk/core
 
+[![npm version](https://img.shields.io/npm/v/@hmnk/core.svg)](https://www.npmjs.com/package/@hmnk/core)
+[![license](https://img.shields.io/npm/l/@hmnk/core.svg)](https://www.npmjs.com/package/@hmnk/core)
+[![downloads](https://img.shields.io/npm/dm/@hmnk/core.svg)](https://www.npmjs.com/package/@hmnk/core)
+
 VsemStroka 终端渲染运行时：双缓冲单元格 diff、ANSI 输出、统一键盘事件、最小布局引擎、Vue 3 custom renderer 与屏幕分区协调器。
 
 ```bash
