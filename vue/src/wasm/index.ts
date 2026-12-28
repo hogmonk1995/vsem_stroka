@@ -1,0 +1,6 @@
+export { WasmKernel } from './WasmKernel.js'
+export type { WasmHostBindings } from './WasmKernel.js'
+export { createJsKernel, createKernel, createWasmKernel } from './bridge.js'
+export type { VsKernel } from './bridge.js'
+export { ACTION, PROMPT_KIND, encodeAction } from './actions.js'
+export type { PromptKind } from './actions.js'

@@ -41,7 +41,8 @@ import { keyboardEventToKeypress, textToKeypresses } from './keyboard.js'
 import { ensureStyles } from './style.js'
 import { UI_MESSAGES } from './messages.js'
 import { resolveWelcome, type WelcomeSource } from './welcome.js'
-import { keyToAction, tokenAtCursor, applyAction, createEditorState, editorText, type Completion, type CompletionSource, type EditorState } from '@hmnk/readline'
+import { keyToAction, createEditorState, editorText, type Completion, type CompletionSource, type EditorState } from '@hmnk/readline'
+import { createJsKernel, createKernel, PROMPT_KIND, type VsKernel } from './wasm/index.js'
 
 /** Split an input line into whitespace-separated words (CJK-safe: input is already code-point text). */
 export function splitCommand(line: string): string[] {
@@ -150,6 +151,9 @@ export const VsemStrokaTerminal = defineComponent({
     let todoCommands: ReturnType<typeof createTodoCommands> | null = null
     let alive = false
     let bottomBusy = false
+    // Pure computation kernel: starts with the synchronous JS implementation
+    // and upgrades to the WASM core once instantiated (falls back on failure).
+    let kernel: VsKernel = createJsKernel()
     const instance = getCurrentInstance()
 
     const isBottom = (): boolean => props.inputMode === 'bottom'
@@ -652,7 +656,7 @@ export const VsemStrokaTerminal = defineComponent({
 
     /** Apply a picked suggestion into the bottom draft. */
     const applyBottomSuggestion = (item: AutocompleteSuggestion): void => {
-      bottomState = applyAction(bottomState, {
+      bottomState = kernel.applyAction(bottomState, {
         type: 'set',
         text: item.value,
         cursor: [...item.value].length,
@@ -661,7 +665,7 @@ export const VsemStrokaTerminal = defineComponent({
     }
 
     const dispatchBottomCommand = async (line: string): Promise<void> => {
-      const args = splitCommand(line)
+      const args = kernel.splitCommand(line)
       // Invoke the @command listener directly (awaitable) instead of emit(),
       // so bottomBusy covers the whole handler (including prompts) without
       // double-invoking the listener.
@@ -698,7 +702,7 @@ export const VsemStrokaTerminal = defineComponent({
     const bottomSuggestion = (): Completion | null => {
       if (!completion || bottomBusy) return null
       const text = editorText(bottomState)
-      const { prefix } = tokenAtCursor(text, bottomState.cursor)
+      const { prefix } = kernel.tokenAtCursor(text, bottomState.cursor)
       const lower = prefix.toLowerCase()
       const seen = new Set<string>()
       for (const item of completion.suggest(text, bottomState.cursor)) {
@@ -936,12 +940,12 @@ export const VsemStrokaTerminal = defineComponent({
         if (!editorText(bottomState).trim()) return
         event.preventDefault()
         const text = editorText(bottomState)
-        const { prefix, start } = tokenAtCursor(text, bottomState.cursor)
+        const { prefix, start } = kernel.tokenAtCursor(text, bottomState.cursor)
         const first = bottomSuggestion()
         if (!first) return
         const insert = first.insert ?? first.label.slice(prefix.length)
         const next = text.slice(0, start) + first.label + text.slice(bottomState.cursor)
-        bottomState = applyAction(bottomState, {
+        bottomState = kernel.applyAction(bottomState, {
           type: 'set',
           text: next,
           cursor: start + [...first.label].length,
@@ -956,7 +960,7 @@ export const VsemStrokaTerminal = defineComponent({
         if (!history) return
         const prev = history.previous(editorText(bottomState))
         if (prev !== null) {
-          bottomState = applyAction(bottomState, { type: 'set', text: prev })
+          bottomState = kernel.applyAction(bottomState, { type: 'set', text: prev })
           syncBottomText()
         }
         return
@@ -966,7 +970,7 @@ export const VsemStrokaTerminal = defineComponent({
         if (!history) return
         const next = history.next()
         if (next !== null) {
-          bottomState = applyAction(bottomState, { type: 'set', text: next })
+          bottomState = kernel.applyAction(bottomState, { type: 'set', text: next })
           syncBottomText()
         }
         return
@@ -976,7 +980,7 @@ export const VsemStrokaTerminal = defineComponent({
         const ghost = bottomSuggestion()
         if (ghost && ghost.insert && bottomState.cursor === bottomState.chars.length) {
           event.preventDefault()
-          bottomState = applyAction(bottomState, { type: 'insert', text: ghost.insert })
+          bottomState = kernel.applyAction(bottomState, { type: 'insert', text: ghost.insert })
           syncBottomText()
           updateBottomPlaceholder()
         }
@@ -985,7 +989,7 @@ export const VsemStrokaTerminal = defineComponent({
       const action = keyToAction(keypress)
       if (action) {
         event.preventDefault()
-        bottomState = applyAction(bottomState, action)
+        bottomState = kernel.applyAction(bottomState, action)
         syncBottomText()
         if (bottomInputPrompt?.autocomplete) scheduleBottomFetch()
         else updateBottomPlaceholder()
@@ -1012,12 +1016,12 @@ export const VsemStrokaTerminal = defineComponent({
         const real = [...editorText(bottomState)]
         const next = real.map((ch, i) => (display[i] === maskChar ? ch : (display[i] ?? '')))
         while (next.length < display.length) next.push(display[next.length] ?? maskChar)
-        bottomState = applyAction(bottomState, { type: 'set', text: next.join(''), cursor: display.length })
+        bottomState = kernel.applyAction(bottomState, { type: 'set', text: next.join(''), cursor: display.length })
         syncBottomText()
         updateBottomPlaceholder()
         return
       }
-      bottomState = applyAction(bottomState, { type: 'set', text: value, cursor: [...value].length })
+      bottomState = kernel.applyAction(bottomState, { type: 'set', text: value, cursor: [...value].length })
       // Keep the bound value in sync, otherwise the next re-render resets the
       // textarea to the stale bottomText and swallows the typed characters.
       bottomText.value = value
@@ -1030,7 +1034,7 @@ export const VsemStrokaTerminal = defineComponent({
       const text = event.clipboardData?.getData('text/plain') ?? ''
       if (!text) return
       const single = text.replace(/\r?\n/g, ' ')
-      bottomState = applyAction(bottomState, { type: 'insert', text: single })
+      bottomState = kernel.applyAction(bottomState, { type: 'insert', text: single })
       syncBottomText()
       if (bottomInputPrompt?.autocomplete) scheduleBottomFetch()
       else updateBottomPlaceholder()
@@ -1119,7 +1123,7 @@ export const VsemStrokaTerminal = defineComponent({
         }
         if (!alive) break
         if (line === null) continue
-        const args = splitCommand(line)
+        const args = kernel.splitCommand(line)
         // Await async @command handlers before re-engaging readline: the loop
         // and a running prompt (api.input/autocomplete…) must never both wait
         // on the bus, or keystrokes alternate between the prompt and the
@@ -1215,7 +1219,7 @@ export const VsemStrokaTerminal = defineComponent({
       }
       const available = rootEl.clientHeight - chrome
       if (available <= 0) return
-      const { columns, rows } = computeFit({
+      const { columns, rows } = kernel.computeFit({
         width: hostRect.width,
         height: available,
         cellWidth,
@@ -1293,9 +1297,9 @@ export const VsemStrokaTerminal = defineComponent({
           name: 'custom-event',
           priority: 1000,
           suggest: (input, cursor) => {
-            const { prefix } = tokenAtCursor(input, cursor)
+            const { prefix } = kernel.tokenAtCursor(input, cursor)
             const text = input.slice(0, cursor)
-            const args = splitCommand(text.slice(0, text.length - prefix.length))
+            const args = kernel.splitCommand(text.slice(0, text.length - prefix.length))
             const result = completionFn(args, prefix)
             const items = Array.isArray(result) ? result : []
             return items.map((item) => (typeof item === 'string' ? { label: item } : item))
@@ -1332,6 +1336,37 @@ export const VsemStrokaTerminal = defineComponent({
         : {}
       api = createCommandApi(bus, screen, hooks)
       todoCommands = createTodoCommands(api)
+      // WASM kernel upgrade: WASI compatibility floor + custom `host.*` imports
+      // bound to CommandApi. Does not block the ready event or the readline loop.
+      void createKernel({
+        print: (text) => api?.print(text),
+        prompt: async (kind, message, payload) => {
+          const current = api
+          if (!current) return ''
+          let opts: Record<string, unknown> = {}
+          try {
+            opts = JSON.parse(payload) as Record<string, unknown>
+          } catch {
+            // plain payload
+          }
+          switch (kind) {
+            case PROMPT_KIND.SELECT:
+              return current.select(message, (opts.items as string[]) ?? [], opts as { defaultValue?: string })
+            case PROMPT_KIND.CONFIRM:
+              return String(await current.confirm(message, opts as { defaultValue?: boolean }))
+            case PROMPT_KIND.INPUT:
+              return current.input(message, opts as never)
+            case PROMPT_KIND.PASSWORD:
+              return current.password(message, opts as never)
+            default:
+              return ''
+          }
+        },
+        publish: (name, payload) => api?.publish(name, payload),
+        subscribe: (name, handler) => api?.subscribe(name, handler) ?? (() => {}),
+      }).then((k) => {
+        if (alive) kernel = k
+      })
       printWelcome()
       emit('ready', api)
       if (props.autoFocus) focusInput()
@@ -1370,6 +1405,7 @@ export const VsemStrokaTerminal = defineComponent({
       get screen(): DomScreen | null { return screen },
       get bus(): EventBus | null { return bus },
       get todos(): TodoItem[] { return todoCommands?.todos ?? [] },
+      get kernelBackend(): 'js' | 'wasm' { return kernel.backend },
     })
 
     return () => {

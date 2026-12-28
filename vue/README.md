@@ -62,7 +62,7 @@ createApp(App).use(VsemStrokaPlugin).mount('#app')
 | ANSI 注入防护（用户文本中和） | ✅ 内置且测试背书 | 不适用 | ❌ | ❌ | ❌ |
 | TypeScript 原生 / 严格类型 | ✅ | ✅ | ✅ | ❌ | ✅ |
 
-最后一点差异无法写进表格：本包的高危/中危/低危三轮加固（prompt 重入保护、环形缓冲、背压合帧、Tab 无障碍、ANSI 注入真漏洞修复）全部有对应回归测试，当前 76/76 通过。鲁棒性不是口号，是测试文件里的断言。
+最后一点差异无法写进表格：本包的高危/中危/低危三轮加固（prompt 重入保护、环形缓冲、背压合帧、Tab 无障碍、ANSI 注入真漏洞修复）全部有对应回归测试，当前 84/84 通过。鲁棒性不是口号，是测试文件里的断言。
 
 ## 特性
 
@@ -631,10 +631,125 @@ ensureStyles(document, defaultCss().replace('#0f1419', '#1a1b26'))
 
 相关导出：`ensureStyles(doc?, css?)`、`defaultCss()`、`cssWith(overrides: string[])`（均从包根导出）。`ensureStyles` 按 `STYLE_ID` 幂等——已注入时不再重复，多实例/多次调用安全。
 
+## WASM wrapper 模式
+
+核心纯计算逻辑（行编辑、尺寸换算、命令分词、光标 token、模糊评分）下沉为 AssemblyScript 编译的 WASM 内核（`wasm/assembly/`），Vue/DOM 层通过 JS wrapper 调用。二进制以 base64 内嵌到产物中，不依赖外部 `.wasm` 文件、加载器或 CDN，CSP 严格环境也能工作。
+
+导入分两层：
+
+| 层 | 导入 | 作用 |
+|---|---|---|
+| 兼容底线 | `wasi_snapshot_preview1.fd_write` / `fd_read` | 任何 WASI runtime 都能实例化并驱动文本 I/O；浏览器 wrapper 将 fd 1/2 转发到 `api.print` |
+| 应用对接 | `host.api_print` / `api_prompt` / `api_publish` / `api_subscribe` | 真正对接 `CommandApi` 的自定义宿主导入；`api_prompt` 为异步桥，结果经 `kernel_on_prompt_result` 回传 |
+
+组件挂载后异步升级到 WASM 内核（初始同步使用等价 JS 实现，保证 `@ready` 时序不变；WASM 不可用时自动降级）。可以通过 `createKernel` 直接使用：
+
+```ts
+import { createKernel, PROMPT_KIND } from 'vsemstroka-vue'
+
+const kernel = await createKernel({
+  print: (text) => api.print(text),
+  prompt: async (kind, message, payload) => {
+    if (kind === PROMPT_KIND.CONFIRM) return String(await api.confirm(message))
+    return ''
+  },
+  publish: (name, payload) => api.publish(name, payload),
+  subscribe: (name, handler) => api.subscribe(name, handler),
+})
+
+// WASM 侧计算，与 JS 实现语义一致
+kernel.applyAction(state, { type: 'insert', text: '购物' })
+kernel.computeFit({ width: 800, height: 384, cellWidth: 8, lineHeight: 16 })
+kernel.splitCommand('add 购物')
+```
+
+### WASM 导入示例（宿主侧）
+
+模块声明的 `import` 段包含 `wasi_snapshot_preview1` 兼容底线与 `host.*` 自定义导入。`createKernel()` / `WasmKernel.create()` 已自动实现这些导入；若要在自己的 WASI runtime 或自定义宿主中实例化 `src/wasm/vsemstroka-core.wasm`，按如下方式提供导入对象：
+
+```ts
+const dec = new TextDecoder()
+const enc = new TextEncoder()
+let requestSeq = 0
+let subscribeSeq = 0
+
+async function instantiateWasm(wasmUrl: string, api: CommandApi) {
+  const { instance } = await WebAssembly.instantiate(
+    await (await fetch(wasmUrl)).arrayBuffer(),
+    {
+      // 兼容底线：任何 WASI runtime 都能提供；fd 1/2 接到 api.print
+      wasi_snapshot_preview1: {
+        fd_write: (fd, iovs, iovsLen, nwritten) => {
+          if (fd !== 1 && fd !== 2) return 8 // EBADF
+          const view = new DataView(instance.exports.memory.buffer)
+          let text = ''
+          for (let i = 0; i < iovsLen; i++) {
+            const ptr = view.getUint32(iovs + i * 8, true)
+            const len = view.getUint32(iovs + i * 8 + 4, true)
+            text += dec.decode(new Uint8Array(instance.exports.memory.buffer, ptr, len))
+          }
+          api.print(text)
+          view.setUint32(nwritten, enc.encode(text).length, true)
+          return 0
+        },
+        fd_read: (_fd, _iovs, _iovsLen, nread) => {
+          new DataView(instance.exports.memory.buffer).setUint32(nread, 0, true)
+          return 0 // EOF
+        },
+      },
+      // 应用对接：自定义宿主导入，直接桥接 CommandApi
+      host: {
+        api_print: (ptr, len) => {
+          api.print(dec.decode(new Uint8Array(instance.exports.memory.buffer, ptr, len)))
+        },
+        api_prompt: (kind, msgPtr, msgLen, payloadPtr, payloadLen) => {
+          const mem = instance.exports.memory.buffer
+          const message = dec.decode(new Uint8Array(mem, msgPtr, msgLen))
+          const payload = dec.decode(new Uint8Array(mem, payloadPtr, payloadLen))
+          const id = ++requestSeq
+          // 按 kind 分发到 api.select / confirm / input / password；此处简化为 confirm
+          // 异步结果由宿主回传进 WASM（对应 kernel_on_prompt_result）
+          Promise.resolve(api.confirm(message)).then((ok) => {
+            const bytes = enc.encode(String(ok))
+            const out = instance.exports.alloc(bytes.length)
+            new Uint8Array(instance.exports.memory.buffer, out, bytes.length).set(bytes)
+            instance.exports.kernel_on_prompt_result(id, out, bytes.length)
+          })
+          return id
+        },
+        api_publish: (namePtr, nameLen, payloadPtr, payloadLen) => {
+          const mem = instance.exports.memory.buffer
+          const name = dec.decode(new Uint8Array(mem, namePtr, nameLen))
+          const payload = dec.decode(new Uint8Array(mem, payloadPtr, payloadLen))
+          api.publish(name, JSON.parse(payload))
+        },
+        api_subscribe: (namePtr, nameLen) => {
+          const mem = instance.exports.memory.buffer
+          const name = dec.decode(new Uint8Array(mem, namePtr, nameLen))
+          return ++subscribeSeq // 实际实现中保存 api.subscribe(name, handler) 的退订函数
+        },
+      },
+      env: {
+        abort: () => { throw new Error('vsemstroka-wasm-core: abort') },
+      },
+    },
+  )
+  return instance
+}
+```
+
+说明：`iovs` 是 WASI preview1 的 `iovec` 数组（每项为小端 `u32 ptr` + `u32 len`）；字符串统一按 UTF-8 传输，光标与索引按 Unicode 码点计。`api_prompt` 的 `kind` 对应 `PROMPT_KIND`（1 select / 2 confirm / 3 input / 4 password）。
+
+修改 `wasm/assembly/` 后需重新生成二进制与内嵌模块：
+
+```bash
+pnpm --filter vsemstroka-vue build:wasm   # asc → src/wasm/vsemstroka-core.wasm + kernelBinary.ts
+```
+
 ## 构建
 
 ```bash
-pnpm --filter vsemstroka-vue build   # tsdown 打包 dist/（ESM + d.ts）
+pnpm --filter vsemstroka-vue build   # 自动 build:wasm，然后 tsdown 打包 dist/（ESM + d.ts）
 ```
 
 ## 相关包

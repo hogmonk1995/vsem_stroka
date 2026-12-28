@@ -42,6 +42,19 @@ export type {
   TodoItem,
 } from './commands.js'
 
+// WASM core (wrapper mode): embedded pure-computation kernel with WASI floor
+// and custom host imports bound to CommandApi.
+export {
+  WasmKernel,
+  createJsKernel,
+  createKernel,
+  createWasmKernel,
+  ACTION,
+  PROMPT_KIND,
+  encodeAction,
+} from './wasm/index.js'
+export type { VsKernel, WasmHostBindings, PromptKind } from './wasm/index.js'
+
 // Re-export the underlying VsemStroka primitives so the published npm package is self-contained.
 export {
   Box,

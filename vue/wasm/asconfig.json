@@ -1,0 +1,12 @@
+{
+  "extends": "assemblyscript/std/assembly.json",
+  "include": ["assembly/**/*.ts"],
+  "options": {
+    "outFile": "../src/wasm/vsemstroka-core.wasm",
+    "runtime": "stub",
+    "exportRuntime": false,
+    "optimizeLevel": 3,
+    "shrinkLevel": 1,
+    "noAssert": false
+  }
+}
