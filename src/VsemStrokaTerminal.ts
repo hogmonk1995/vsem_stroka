@@ -514,9 +514,42 @@ export const VsemStrokaTerminal = defineComponent({
       return [...text].map(() => maskChar).join('')
     }
 
-    /** Sync the textarea binding from the editor state (applying masking). */
+    /** Code-point cursor index → UTF-16 offset for DOM selection APIs. */
+    const codePointToUtf16 = (text: string, cursor: number): number => {
+      let units = 0
+      let seen = 0
+      for (const ch of text) {
+        if (seen >= cursor) break
+        units += ch.length
+        seen += 1
+      }
+      return units
+    }
+
+    /** UTF-16 offset (DOM selection) → code-point cursor index. */
+    const utf16ToCodePoint = (text: string, units: number): number =>
+      [...text.slice(0, units)].length
+
+    /**
+     * Sync the textarea binding from the editor state (applying masking).
+     * Restores the native caret ONLY when the text actually changed: a
+     * programmatic value rewrite resets the DOM caret to the end, so mid-text
+     * edits would otherwise leave the caret visually at the end. Pure cursor
+     * moves never go through here — onBottomKeydown mirrors those directly,
+     * and every other interaction keeps the native caret untouched.
+     */
     const syncBottomText = (): void => {
-      bottomText.value = bottomDisplayValue(editorText(bottomState))
+      const text = bottomDisplayValue(editorText(bottomState))
+      const el = inputEl.value
+      if (!el || el.value === text) return
+      bottomText.value = text
+      const pos = codePointToUtf16(text, bottomState.cursor)
+      void nextTick(() => {
+        // Only after Vue has patched el.value; skip redundant DOM writes.
+        if (el.value === text && (el.selectionStart !== pos || el.selectionEnd !== pos)) {
+          el.setSelectionRange(pos, pos)
+        }
+      })
     }
 
     /** api.input hook for bottom mode: prompt in the chat box, not the screen. */
@@ -924,6 +957,18 @@ export const VsemStrokaTerminal = defineComponent({
         bus?.keypress(keypress)
         return
       }
+      // Adopt the native caret as the logical cursor before any edit. Chrome
+      // fires no `select` event for click caret moves, so without this the
+      // editor cursor goes stale and inserted text lands at an old position.
+      const adoptEl = inputEl.value
+      if (adoptEl && !bottomInputPrompt?.masked &&
+          adoptEl.selectionStart === adoptEl.selectionEnd &&
+          adoptEl.value === editorText(bottomState)) {
+        const native = utf16ToCodePoint(editorText(bottomState), adoptEl.selectionStart)
+        if (native !== bottomState.cursor) {
+          bottomState = { ...bottomState, cursor: native }
+        }
+      }
       if (key === 'enter') {
         event.preventDefault()
         void submitBottom()
@@ -971,7 +1016,7 @@ export const VsemStrokaTerminal = defineComponent({
         }
         return
       }
-      if (key === 'right' && !modifiers.ctrl && !modifiers.alt) {
+      if (key === 'right' && !modifiers.ctrl && !modifiers.alt && !modifiers.shift) {
         // Accept ghost suggestion at end of input.
         const ghost = bottomSuggestion()
         if (ghost && ghost.insert && bottomState.cursor === bottomState.chars.length) {
@@ -982,11 +1027,40 @@ export const VsemStrokaTerminal = defineComponent({
         }
         return
       }
+      // Shift + cursor keys extend the native selection — keep the browser's
+      // native behavior instead of the readline cursor mapping.
+      if (modifiers.shift && (key === 'left' || key === 'right' || key === 'home' || key === 'end')) {
+        return
+      }
+      // An actual selection is active (double-click, shift+arrows): let the
+      // browser replace/delete it natively; onBottomInput resyncs the state.
+      const nativeInput = inputEl.value
+      if (nativeInput && nativeInput.selectionStart !== nativeInput.selectionEnd &&
+          ((keypress.char && !modifiers.ctrl && !modifiers.alt && !modifiers.meta) ||
+           key === 'backspace' || key === 'delete')) {
+        return
+      }
       const action = keyToAction(keypress)
       if (action) {
         event.preventDefault()
+        const beforeText = editorText(bottomState)
         bottomState = applyAction(bottomState, action)
-        syncBottomText()
+        if (editorText(bottomState) === beforeText) {
+          // Pure cursor move (←/→/Home/End/Ctrl+←/→): preventDefault blocked
+          // the native caret, so this is the one case that must map the
+          // logical cursor onto the DOM caret — immediately, text untouched.
+          // (Never compare chars by reference here: the editor returns a
+          // fresh array per action.)
+          const el = inputEl.value
+          if (el) {
+            const pos = codePointToUtf16(editorText(bottomState), bottomState.cursor)
+            if (el.selectionStart !== pos || el.selectionEnd !== pos) {
+              el.setSelectionRange(pos, pos)
+            }
+          }
+        } else {
+          syncBottomText()
+        }
         if (bottomInputPrompt?.autocomplete) scheduleBottomFetch()
         else updateBottomPlaceholder()
       }
@@ -1017,12 +1091,35 @@ export const VsemStrokaTerminal = defineComponent({
         updateBottomPlaceholder()
         return
       }
-      bottomState = applyAction(bottomState, { type: 'set', text: value, cursor: [...value].length })
+      // The native caret is the source of truth for native edits (direct
+      // typing, selection replace, IME): map it into the code-point cursor
+      // instead of assuming the end of the value.
+      bottomState = applyAction(bottomState, {
+        type: 'set',
+        text: value,
+        cursor: utf16ToCodePoint(value, target.selectionStart ?? [...value].length),
+      })
       // Keep the bound value in sync, otherwise the next re-render resets the
       // textarea to the stale bottomText and swallows the typed characters.
       bottomText.value = value
       if (bottomInputPrompt?.autocomplete) scheduleBottomFetch()
       else updateBottomPlaceholder()
+    }
+
+    const onBottomSelect = (): void => {
+      // Clicking (or shift-arrowing) inside the textarea moves the native
+      // caret without a keydown; mirror it into the editor cursor so the next
+      // insert lands where the caret visibly is. Skipped while masked: the
+      // display is mask characters, so offsets do not map 1:1.
+      if (bottomInputPrompt?.masked) return
+      const el = inputEl.value
+      if (!el || el.selectionStart !== el.selectionEnd) return
+      const text = editorText(bottomState)
+      if (el.value !== text) return
+      const cursor = [...text.slice(0, el.selectionStart)].length
+      if (cursor !== bottomState.cursor) {
+        bottomState = { ...bottomState, cursor }
+      }
     }
 
     const onBottomPaste = (event: ClipboardEvent): void => {
@@ -1317,7 +1414,13 @@ export const VsemStrokaTerminal = defineComponent({
         completion.register(source)
       }
 
-      session = new ReadlineSession(screen.asCoordinator(), bus, {
+      // Cast: the published @hmnk/readline .d.ts inlines its own
+      // ScreenCoordinator / EventBus, nominally incompatible with
+      // @hmnk/core's (see the note in createCommandApi). Type-level only.
+      session = new ReadlineSession(
+        screen.asCoordinator() as unknown as ConstructorParameters<typeof ReadlineSession>[0],
+        bus as unknown as ConstructorParameters<typeof ReadlineSession>[1],
+        {
         prompt: props.prompt,
         history: history.history,
         completion,
@@ -1592,6 +1695,7 @@ export const VsemStrokaTerminal = defineComponent({
               value: bottomText.value,
               onKeydown: onBottomKeydown,
               onInput: onBottomInput,
+              onSelect: onBottomSelect,
               onPaste: onBottomPaste,
             }),
           ]),
