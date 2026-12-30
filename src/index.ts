@@ -41,6 +41,8 @@ export type {
   SliderOptions,
   TodoItem,
 } from './commands.js'
+export { openTextFile, saveTextFile } from './files.js'
+export type { OpenedFile, OpenFileOptions, SaveFileOptions } from './files.js'
 
 // Re-export the underlying VsemStroka primitives so the published npm package is self-contained.
 export {
