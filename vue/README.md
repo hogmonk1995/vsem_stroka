@@ -121,6 +121,8 @@ async function onCommand(args: string[], api: CommandApi) {
 | `cascader` | 见 [cascader](#cascader) | 级联选择，resolve 为完整值路径。 |
 | `rate` | 见 [rate](#rate) | 星级评分，resolve 为数值。 |
 | `slider` | 见 [slider](#slider) | 滑块，resolve 为数值或 `[lo, hi]`。 |
+| `openFile` | 见 [打开 / 保存文件](#打开--保存文件) | 打开本地文本文件；取消时 resolve 为 `null`。 |
+| `saveFile` | 见 [打开 / 保存文件](#打开--保存文件) | 保存文本到本地文件；取消时 resolve 为 `null`。 |
 | `publish` | `(name: string, payload?: unknown) => void` | 广播事件（不进按键队列，prompt 吞不掉）。 |
 | `subscribe` | `(name: string, handler: (payload) => void) => () => void` | 订阅广播，返回退订函数。 |
 
@@ -357,6 +359,36 @@ const [lo, hi] = await api.slider('价格区间', {
   min: 0, max: 1000, step: 50, range: true, initialValue: [200, 800], unit: '元',
 })
 ```
+
+## 打开 / 保存文件
+
+`api.openFile` 打开本地文本文件，`api.saveFile` 保存文本到本地文件。两者优先走 File System Access API（Chromium 系的真原生对话框，保存可直接写入用户选中的文件），其余浏览器回退到隐藏 `<input type="file">` 与 `<a download>` 下载。用户取消对话框时 resolve 为 `null`（这是正常结果，不抛 `PromptCancelled`）：
+
+```ts
+async function onCommand(args: string[], api: CommandApi) {
+  const [cmd = ''] = args
+
+  if (cmd === 'open') {
+    const file = await api.openFile({ accept: '.txt,.md,.json,.csv' })
+    if (!file) return api.print('已取消', { dim: true })
+    api.print(`已打开 ${file.name}（${file.file.size} 字节）`)
+    api.print(file.text.split('\n').slice(0, 5).join('\n'), { dim: true })
+  }
+
+  if (cmd === 'save') {
+    const saved = await api.saveFile('要写入的内容', { name: 'notes.txt' })
+    if (!saved) return api.print('已取消', { dim: true })
+    api.print(`已保存 ${saved.name}`)
+  }
+}
+```
+
+| 参数 | 说明 |
+|---|---|
+| `openFile({ accept })` | `accept` 如 `'.txt,.md'` 或 `'text/plain'`，透传给对话框的文件类型过滤；省略时不过滤 |
+| `saveFile(text, { name, accept })` | `name` 为建议文件名（默认 `untitled.txt`），`accept` 限定保存类型 |
+
+`openFile` 的 resolve 值为 `{ name, text, file }`：`text` 是按 UTF-8 解码的内容，`file` 是原始 `File` 对象（可取 `size` / `type` / `lastModified`）。注意两点边界：回退到下载的浏览器里，"另存为"被取消无法探测，`saveFile` 恒 resolve 文件名；回退打开的输入框在 Chrome 113+ 才有 `cancel` 事件，更老的浏览器取消时 promise 保持 pending。
 
 ## 输入模式
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { h } from 'vue'
-import { Box, Text, VsemStrokaTerminal, type CommandApi } from '../src/index.js'
+import { Box, Text, VsemStrokaTerminal, type CommandApi, type OpenedFile } from '../src/index.js'
 import type { AutocompleteSuggestion } from '../src/index.js'
 
 // 自定义欢迎头部：回调形式（也支持字符串 / { file: Blob } / { url }）
@@ -13,10 +13,14 @@ const welcome = () => [
   '  cascader          级联选择演示',
   '  rate              评分演示',
   '  slider            滑块演示（单值/离散/范围）',
+  '  open / save      打开 / 保存本地文件',
   '  clear            清屏（历史保留，↑ 可找回）',
   '',
   '输入 help 查看命令列表，Tab 提词，→ 采纳建议',
 ].join('\n')
+
+// open 命令记住最近打开的文件，save 命令默认回存它
+let lastOpened: OpenedFile | null = null
 
 // onCommand: 按空格分好的词数组，如 `select` → ['select']
 async function onCommand(args: string[], api: CommandApi): Promise<void> {
@@ -154,6 +158,32 @@ async function onCommand(args: string[], api: CommandApi): Promise<void> {
     return
   }
 
+  // api.openFile — 打开本地文本文件（原生对话框，取消返回 null）
+  if (cmd === 'open') {
+    const file = await api.openFile({ accept: '.txt,.md,.json,.csv' })
+    if (!file) {
+      api.print('✖ 已取消', { dim: true })
+      return
+    }
+    lastOpened = file
+    const lines = file.text.split('\n')
+    api.print(`✔ 已打开 ${file.name}（${lines.length} 行，${file.file.size} 字节）`, { fg: '#00d7af', bold: true })
+    api.print(lines.slice(0, 5).join('\n') + (lines.length > 5 ? '\n…' : ''), { dim: true })
+    return
+  }
+
+  // api.saveFile — 保存文本到本地文件（原生保存对话框，取消返回 null）
+  if (cmd === 'save') {
+    const content = lastOpened?.text ?? `VsemStroka save demo\n${new Date().toISOString()}\n`
+    const saved = await api.saveFile(content, { name: lastOpened?.name ?? 'vsemstroka-demo.txt' })
+    if (!saved) {
+      api.print('✖ 已取消', { dim: true })
+      return
+    }
+    api.print(`✔ 已保存 ${saved.name}`, { fg: '#00d7af', bold: true })
+    return
+  }
+
   // api.clear — 清空输出（↑↓ 历史不受影响）
   if (cmd === 'clear') {
     api.clear()
@@ -174,6 +204,8 @@ async function onCommand(args: string[], api: CommandApi): Promise<void> {
       '  cascader     级联选择 prompt',
       '  rate         评分 prompt',
       '  slider       滑块 prompt（单值/离散/范围）',
+      '  open         打开本地文本文件',
+      '  save         保存文本到本地文件',
       '  clear        清空输出（历史保留）',
       '  exit         退出',
     ].join('\n'))
@@ -191,7 +223,7 @@ async function onCommand(args: string[], api: CommandApi): Promise<void> {
 // onCompletion: args 是已输入的词数组，prefix 是正在输入的词；返回下一词建议
 function onCompletion(args: string[], prefix: string): string[] {
   if (args.length === 0) {
-    const commands = ['help', 'print', 'render', 'select', 'confirm', 'multiSelect', 'input', 'password', 'autocomplete', 'cascader', 'rate', 'slider', 'clear', 'exit']
+    const commands = ['help', 'print', 'render', 'select', 'confirm', 'multiSelect', 'input', 'password', 'autocomplete', 'cascader', 'rate', 'slider', 'open', 'save', 'clear', 'exit']
     return commands.filter((c) => c.startsWith(prefix))
   }
   return []

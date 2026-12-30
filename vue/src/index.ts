@@ -41,6 +41,8 @@ export type {
   SliderOptions,
   TodoItem,
 } from './commands.js'
+export { openTextFile, saveTextFile } from './files.js'
+export type { OpenedFile, OpenFileOptions, SaveFileOptions } from './files.js'
 
 // WASM core (wrapper mode): embedded pure-computation kernel with WASI floor
 // and custom host imports bound to CommandApi.

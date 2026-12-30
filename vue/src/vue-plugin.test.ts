@@ -1,12 +1,12 @@
 // @vitest-environment happy-dom
 import { EventBus, parseKeypress } from '@hmnk/core'
 import { createApp, h, nextTick, ref } from 'vue'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { BrowserHistory } from './browserHistory.js'
 import { DomScreen, colorToCss, styleToCss } from './domScreen.js'
 import { computeFit } from './fit.js'
 import { keyboardEventToKeypress, textToKeypresses } from './keyboard.js'
-import { VsemStrokaPlugin, VsemStrokaTerminal } from './index.js'
+import { VsemStrokaPlugin, VsemStrokaTerminal, createCommandApi } from './index.js'
 
 describe('DomScreen', () => {
   it('caps committed lines with a ring buffer (maxCommittedLines)', () => {
@@ -796,6 +796,116 @@ describe('VsemStrokaTerminal (Vue plugin)', () => {
       Element.prototype.getBoundingClientRect = originalRect
       ;(globalThis as unknown as { ResizeObserver?: unknown }).ResizeObserver = originalRO
       app.unmount()
+      host.remove()
+    }
+  })
+})
+
+describe('api.openFile / api.saveFile', () => {
+  const makeApi = () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const screen = new DomScreen({ container: host, columns: 20, rows: 4 })
+    return { api: createCommandApi(new EventBus(), screen), host }
+  }
+
+  it('openFile reads the chosen file via the hidden-input fallback', async () => {
+    const { api, host } = makeApi()
+    try {
+      const promise = api.openFile({ accept: '.txt,.md' })
+      const input = await vi.waitFor(() => {
+        const el = document.querySelector('input[type="file"]') as HTMLInputElement | null
+        if (!el) throw new Error('file input not mounted yet')
+        return el
+      })
+      expect(input.accept).toBe('.txt,.md')
+      const file = new File(['hello', ' ', 'world'], 'notes.txt', { type: 'text/plain' })
+      Object.defineProperty(input, 'files', { value: [file], configurable: true })
+      input.dispatchEvent(new Event('change'))
+      const result = await promise
+      expect(result).not.toBeNull()
+      expect(result!.name).toBe('notes.txt')
+      expect(result!.text).toBe('hello world')
+      expect(result!.file.size).toBe(file.size)
+      // The temporary input is removed after the pick.
+      expect(input.isConnected).toBe(false)
+    } finally {
+      host.remove()
+    }
+  })
+
+  it('openFile resolves null when the picker is cancelled', async () => {
+    const { api, host } = makeApi()
+    try {
+      const promise = api.openFile()
+      const input = await vi.waitFor(() => {
+        const el = document.querySelector('input[type="file"]') as HTMLInputElement | null
+        if (!el) throw new Error('file input not mounted yet')
+        return el
+      })
+      input.dispatchEvent(new Event('cancel'))
+      expect(await promise).toBeNull()
+      expect(input.isConnected).toBe(false)
+    } finally {
+      host.remove()
+    }
+  })
+
+  it('openFile uses the File System Access picker when available', async () => {
+    const { api, host } = makeApi()
+    try {
+      const showOpenFilePicker = vi.fn(async () => [
+        { getFile: async () => new File(['wasm'], 'k.txt', { type: 'text/plain' }) },
+      ])
+      vi.stubGlobal('showOpenFilePicker', showOpenFilePicker)
+      const result = await api.openFile({ accept: '.txt' })
+      expect(showOpenFilePicker).toHaveBeenCalled()
+      expect(result).toMatchObject({ name: 'k.txt', text: 'wasm' })
+      expect(document.querySelector('input[type="file"]')).toBeNull()
+    } finally {
+      vi.unstubAllGlobals()
+      host.remove()
+    }
+  })
+
+  it('saveFile writes through the File System Access API when available', async () => {
+    const { api, host } = makeApi()
+    try {
+      const write = vi.fn(async () => {})
+      const close = vi.fn(async () => {})
+      const showSaveFilePicker = vi.fn(async () => ({
+        getFile: async () => ({ name: 'chosen.md' }),
+        createWritable: async () => ({ write, close }),
+      }))
+      vi.stubGlobal('showSaveFilePicker', showSaveFilePicker)
+      const result = await api.saveFile('# hi', { name: 'suggested.md' })
+      expect(showSaveFilePicker).toHaveBeenCalledWith(expect.objectContaining({ suggestedName: 'suggested.md' }))
+      expect(write).toHaveBeenCalledWith('# hi')
+      expect(close).toHaveBeenCalledTimes(1)
+      expect(result).toEqual({ name: 'chosen.md' })
+    } finally {
+      vi.unstubAllGlobals()
+      host.remove()
+    }
+  })
+
+  it('saveFile falls back to an anchor download and reports the name', async () => {
+    const { api, host } = makeApi()
+    const createObjectURL = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock')
+    const revokeObjectURL = vi.spyOn(URL, 'revokeObjectURL').mockReturnValue(undefined)
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    try {
+      const result = await api.saveFile('body text', { name: 'out.txt' })
+      expect(result).toEqual({ name: 'out.txt' })
+      expect(createObjectURL).toHaveBeenCalledTimes(1)
+      expect(click).toHaveBeenCalledTimes(1)
+      const anchor = click.mock.contexts[0] as HTMLAnchorElement
+      expect(anchor.download).toBe('out.txt')
+      expect(anchor.href).toContain('blob:mock')
+    } finally {
+      createObjectURL.mockRestore()
+      revokeObjectURL.mockRestore()
+      click.mockRestore()
       host.remove()
     }
   })

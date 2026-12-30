@@ -22,6 +22,7 @@ import {
 } from '@hmnk/components'
 import { h, type VNode } from 'vue'
 import type { DomScreen } from './domScreen.js'
+import { openTextFile, saveTextFile, type OpenFileOptions, type OpenedFile, type SaveFileOptions } from './files.js'
 import { DEMO_MESSAGES, UI_MESSAGES } from './messages.js'
 
 export interface CommandApi {
@@ -42,6 +43,18 @@ export interface CommandApi {
   rate(message: string, opts?: RateOptions): Promise<number>
   /** Slider: track prompt; resolves to a number, or `[lo, hi]` in range mode. */
   slider(message: string, opts?: SliderOptions): Promise<number | [number, number]>
+  /**
+   * Open a local text file via the native picker (File System Access API,
+   * with a hidden input fallback). Resolves `null` when the user cancels —
+   * cancellation is a normal outcome, not a PromptCancelled error.
+   */
+  openFile(opts?: OpenFileOptions): Promise<OpenedFile | null>
+  /**
+   * Save text to a local file via the native save dialog (or an anchor
+   * download fallback). Resolves the chosen file name, or `null` when the
+   * user cancels the dialog.
+   */
+  saveFile(text: string, opts?: SaveFileOptions): Promise<{ name: string } | null>
   /**
    * Broadcast a server-push event to all `@bus-event` style subscribers.
    * Publishing never enters the keypress command queue, so an active prompt
@@ -213,6 +226,8 @@ export function createCommandApi(bus: EventBus, screen: DomScreen, hooks: Comman
         : promptSlider(message, { ...promptOptions, ...opts }),
     publish: (name, payload) => bus.publish(name, payload),
     subscribe: (name, handler) => bus.subscribe(name, (event) => handler((event as { payload?: unknown }).payload)),
+    openFile: (opts) => openTextFile(opts),
+    saveFile: (text, opts) => saveTextFile(text, opts),
   }
 }
 
